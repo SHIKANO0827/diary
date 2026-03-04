@@ -1,0 +1,10 @@
+{
+  "name": "日記",
+  "short_name": "日記",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#4a7c59",
+  "theme_color": "#4a7c59",
+  "description": "毎日の日記アプリ",
+  "icons": []
+}

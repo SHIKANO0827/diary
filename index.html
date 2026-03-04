@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>日記</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="日記">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, 'Hiragino Sans', sans-serif;
+      background: #f5f3ef;
+      color: #333;
+      min-height: 100vh;
+    }
+
+    /* HEADER */
+    .header {
+      background: #4a7c59;
+      color: white;
+      padding: 14px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .header-title { font-size: 17px; font-weight: 600; }
+    .header-back {
+      position: absolute;
+      left: 16px;
+      background: none;
+      border: none;
+      color: white;
+      font-size: 15px;
+      cursor: pointer;
+      padding: 4px;
+      font-family: inherit;
+    }
+
+    /* TABS */
+    .tabs {
+      display: flex;
+      background: white;
+      border-bottom: 1px solid #e0d8cc;
+      position: sticky;
+      top: 48px;
+      z-index: 99;
+    }
+    .tab {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      background: none;
+      font-size: 14px;
+      color: #999;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      font-family: inherit;
+    }
+    .tab.active {
+      color: #4a7c59;
+      border-bottom-color: #4a7c59;
+      font-weight: 600;
+    }
+
+    /* CONTENT */
+    .content { padding: 16px; max-width: 480px; margin: 0 auto; }
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* DATE BANNER */
+    .date-banner {
+      background: #4a7c59;
+      color: white;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 17px;
+      font-weight: 600;
+      text-align: center;
+      margin-bottom: 14px;
+      letter-spacing: 1px;
+    }
+
+    /* SECTION */
+    .section {
+      background: white;
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: #4a7c59;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #f0ebe3;
+    }
+
+    /* FIELD */
+    .field { margin-bottom: 8px; }
+    .field:last-child { margin-bottom: 0; }
+    .field-label { font-size: 12px; color: #888; margin-bottom: 3px; font-weight: 500; }
+    .field-input {
+      width: 100%;
+      border: 1px solid #e8e2d8;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 15px;
+      font-family: inherit;
+      color: #333;
+      background: #faf8f5;
+    }
+    .field-input:focus { outline: none; border-color: #4a7c59; background: white; }
+    textarea.field-input { resize: none; line-height: 1.6; }
+
+    /* TIME ROW */
+    .time-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .time-field .field-label { text-align: center; }
+
+    /* MEALS */
+    .meal-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+    .meal-row:last-child { margin-bottom: 0; }
+    .meal-icon { font-size: 13px; color: #888; min-width: 20px; font-weight: 600; }
+
+    /* GOOD THINGS */
+    .good-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+    .good-row:last-child { margin-bottom: 0; }
+    .good-num { color: #4a7c59; font-weight: 700; font-size: 15px; min-width: 18px; }
+
+    /* SAVE BUTTON */
+    .save-btn {
+      width: 100%;
+      background: #4a7c59;
+      color: white;
+      border: none;
+      border-radius: 12px;
+      padding: 15px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      margin: 8px 0 40px;
+      font-family: inherit;
+    }
+    .save-btn:active { background: #3d6b4a; }
+
+    /* TOAST */
+    .toast {
+      position: fixed;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,0.75);
+      color: white;
+      padding: 10px 22px;
+      border-radius: 20px;
+      font-size: 14px;
+      opacity: 0;
+      transition: opacity 0.25s;
+      z-index: 999;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; }
+
+    /* HISTORY LIST */
+    .entry-item {
+      background: white;
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 8px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+      cursor: pointer;
+    }
+    .entry-item:active { opacity: 0.7; }
+    .entry-date { font-size: 15px; font-weight: 600; color: #4a7c59; margin-bottom: 4px; }
+    .entry-preview { font-size: 13px; color: #aaa; }
+
+    .empty { text-align: center; padding: 60px 20px; color: #ccc; }
+    .empty-icon { font-size: 48px; margin-bottom: 12px; }
+    .empty-text { font-size: 14px; }
+
+    /* DETAIL */
+    .detail-field { margin-bottom: 8px; }
+    .detail-label { font-size: 12px; color: #888; margin-bottom: 2px; font-weight: 500; }
+    .detail-value { font-size: 15px; color: #333; line-height: 1.5; }
+
+    .delete-btn {
+      width: 100%;
+      background: none;
+      border: 1px solid #e55;
+      color: #e55;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 14px;
+      cursor: pointer;
+      margin: 8px 0 40px;
+      font-family: inherit;
+    }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <button class="header-back" id="back-btn" style="display:none" onclick="goBack()">← 戻る</button>
+  <div class="header-title" id="header-title">📖 日記</div>
+</div>
+
+<!-- TABS -->
+<div class="tabs" id="app-tabs">
+  <button class="tab active" id="tab-today" onclick="switchTab('today')">今日</button>
+  <button class="tab" id="tab-history" onclick="switchTab('history')">過去の日記</button>
+</div>
+
+<div class="content">
+
+  <!-- TODAY VIEW -->
+  <div class="view active" id="view-today">
+    <div class="date-banner" id="today-banner"></div>
+
+    <div class="section">
+      <div class="section-label">体調・気分</div>
+      <div class="time-row" style="margin-bottom:10px;">
+        <div class="field time-field">
+          <div class="field-label">朝</div>
+          <input class="field-input" id="f-morning" type="text" placeholder="...">
+        </div>
+        <div class="field time-field">
+          <div class="field-label">昼</div>
+          <input class="field-input" id="f-noon" type="text" placeholder="...">
+        </div>
+        <div class="field time-field">
+          <div class="field-label">夜</div>
+          <input class="field-input" id="f-evening" type="text" placeholder="...">
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-label">体調</div>
+        <input class="field-input" id="f-health" type="text" placeholder="良い・普通・悪い">
+      </div>
+      <div class="field">
+        <div class="field-label">気分</div>
+        <input class="field-input" id="f-mood" type="text" placeholder="元気・疲れ気味">
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">記録</div>
+      <div class="field">
+        <div class="field-label">起床</div>
+        <input class="field-input" id="f-wakeup" type="time">
+      </div>
+      <div class="field">
+        <div class="field-label">就寝</div>
+        <input class="field-input" id="f-sleep" type="time">
+      </div>
+      <div class="field">
+        <div class="field-label">歩数</div>
+        <input class="field-input" id="f-steps" type="number" placeholder="例: 8000">
+      </div>
+      <div class="field">
+        <div class="field-label">ジョギング</div>
+        <input class="field-input" id="f-jogging" type="text" placeholder="例: 5km">
+      </div>
+      <div class="field">
+        <div class="field-label">ゴルフ練習</div>
+        <input class="field-input" id="f-golf" type="text" placeholder="練習内容">
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">ご飯</div>
+      <div class="meal-row">
+        <div class="meal-icon">朝</div>
+        <input class="field-input" id="f-meal-m" type="text" placeholder="朝食">
+      </div>
+      <div class="meal-row">
+        <div class="meal-icon">昼</div>
+        <input class="field-input" id="f-meal-n" type="text" placeholder="昼食">
+      </div>
+      <div class="meal-row">
+        <div class="meal-icon">夜</div>
+        <input class="field-input" id="f-meal-e" type="text" placeholder="夕食">
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">3 Good Things</div>
+      <div class="good-row">
+        <div class="good-num">①</div>
+        <input class="field-input" id="f-good1" type="text" placeholder="良かったこと">
+      </div>
+      <div class="good-row">
+        <div class="good-num">②</div>
+        <input class="field-input" id="f-good2" type="text" placeholder="良かったこと">
+      </div>
+      <div class="good-row">
+        <div class="good-num">③</div>
+        <input class="field-input" id="f-good3" type="text" placeholder="良かったこと">
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">総括</div>
+      <textarea class="field-input" id="f-summary" rows="4" placeholder="今日一日を振り返って..."></textarea>
+    </div>
+
+    <button class="save-btn" onclick="saveToday()">保存する</button>
+  </div>
+
+  <!-- HISTORY VIEW -->
+  <div class="view" id="view-history">
+    <div id="history-list"></div>
+  </div>
+
+  <!-- DETAIL VIEW -->
+  <div class="view" id="view-detail">
+    <div id="detail-content"></div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DAYS = ['日','月','火','水','木','金','土'];
+
+function dateKey(d) {
+  // YYYY-MM-DD (ローカル時間)
+  const y = d.getFullYear();
+  const m = String(d.getMonth()+1).padStart(2,'0');
+  const dd = String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${dd}`;
+}
+
+function dateBanner(d) {
+  const yy = String(d.getFullYear()).slice(2);
+  const mm = String(d.getMonth()+1).padStart(2,'0');
+  const dd = String(d.getDate()).padStart(2,'0');
+  return `【${yy}${mm}${dd} ${DAYS[d.getDay()]}】`;
+}
+
+function getEntry(key) {
+  const s = localStorage.getItem('diary:' + key);
+  return s ? JSON.parse(s) : null;
+}
+
+function allKeys() {
+  const ks = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k.startsWith('diary:')) ks.push(k.slice(6));
+  }
+  return ks.sort().reverse();
+}
+
+// ---- INIT ----
+(function init() {
+  const today = new Date();
+  document.getElementById('today-banner').textContent = dateBanner(today);
+  const data = getEntry(dateKey(today)) || {};
+  setVal('f-morning', data.morning);
+  setVal('f-noon',    data.noon);
+  setVal('f-evening', data.evening);
+  setVal('f-health',  data.health);
+  setVal('f-mood',    data.mood);
+  setVal('f-wakeup',  data.wakeup);
+  setVal('f-sleep',   data.sleep);
+  setVal('f-steps',   data.steps);
+  setVal('f-jogging', data.jogging);
+  setVal('f-golf',    data.golf);
+  setVal('f-meal-m',  data.mealM);
+  setVal('f-meal-n',  data.mealN);
+  setVal('f-meal-e',  data.mealE);
+  setVal('f-good1',   data.good1);
+  setVal('f-good2',   data.good2);
+  setVal('f-good3',   data.good3);
+  setVal('f-summary', data.summary);
+})();
+
+function setVal(id, val) { document.getElementById(id).value = val || ''; }
+function getVal(id) { return document.getElementById(id).value.trim(); }
+
+// ---- SAVE ----
+function saveToday() {
+  const key = dateKey(new Date());
+  const data = {
+    morning: getVal('f-morning'),
+    noon:    getVal('f-noon'),
+    evening: getVal('f-evening'),
+    health:  getVal('f-health'),
+    mood:    getVal('f-mood'),
+    wakeup:  getVal('f-wakeup'),
+    sleep:   getVal('f-sleep'),
+    steps:   getVal('f-steps'),
+    jogging: getVal('f-jogging'),
+    golf:    getVal('f-golf'),
+    mealM:   getVal('f-meal-m'),
+    mealN:   getVal('f-meal-n'),
+    mealE:   getVal('f-meal-e'),
+    good1:   getVal('f-good1'),
+    good2:   getVal('f-good2'),
+    good3:   getVal('f-good3'),
+    summary: getVal('f-summary'),
+  };
+  localStorage.setItem('diary:' + key, JSON.stringify(data));
+  showToast('保存しました ✓');
+}
+
+// ページを離れる前に自動保存
+let currentTab = 'today';
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && currentTab === 'today') {
+    saveToday();
+  }
+});
+
+// ---- TABS ----
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + tab).classList.add('active');
+  document.getElementById('app-tabs').style.display = 'flex';
+  document.getElementById('back-btn').style.display = 'none';
+  document.getElementById('header-title').textContent = '📖 日記';
+  if (tab === 'history') renderHistory();
+}
+
+// ---- HISTORY ----
+function renderHistory() {
+  const keys = allKeys();
+  const el = document.getElementById('history-list');
+  if (keys.length === 0) {
+    el.innerHTML = '<div class="empty"><div class="empty-icon">📔</div><div class="empty-text">まだ日記がありません</div></div>';
+    return;
+  }
+  el.innerHTML = keys.map(key => {
+    const d = getEntry(key);
+    const date = new Date(key + 'T00:00:00');
+    const preview = d.summary
+      ? d.summary.slice(0, 35) + (d.summary.length > 35 ? '…' : '')
+      : (d.good1 || d.mealN || '—');
+    return `<div class="entry-item" onclick="showDetail('${key}')">
+      <div class="entry-date">${dateBanner(date)}</div>
+      <div class="entry-preview">${preview}</div>
+    </div>`;
+  }).join('');
+}
+
+// ---- DETAIL ----
+function showDetail(key) {
+  const d = getEntry(key);
+  if (!d) return;
+  const date = new Date(key + 'T00:00:00');
+
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-detail').classList.add('active');
+  document.getElementById('app-tabs').style.display = 'none';
+  document.getElementById('back-btn').style.display = 'block';
+  document.getElementById('header-title').textContent = dateBanner(date);
+
+  const row = (label, val, unit = '') =>
+    val ? `<div class="detail-field"><div class="detail-label">${label}</div><div class="detail-value">${val}${unit}</div></div>` : '';
+
+  document.getElementById('detail-content').innerHTML = `
+    <div class="section">
+      <div class="section-label">体調・気分</div>
+      <div class="time-row" style="margin-bottom:10px;text-align:center;">
+        <div><div class="detail-label">朝</div><div class="detail-value">${d.morning||'—'}</div></div>
+        <div><div class="detail-label">昼</div><div class="detail-value">${d.noon||'—'}</div></div>
+        <div><div class="detail-label">夜</div><div class="detail-value">${d.evening||'—'}</div></div>
+      </div>
+      ${row('体調', d.health)}
+      ${row('気分', d.mood)}
+    </div>
+
+    <div class="section">
+      <div class="section-label">記録</div>
+      ${row('起床', d.wakeup)}
+      ${row('就寝', d.sleep)}
+      ${row('歩数', d.steps, ' 歩')}
+      ${row('ジョギング', d.jogging)}
+      ${row('ゴルフ練習', d.golf)}
+    </div>
+
+    ${(d.mealM||d.mealN||d.mealE) ? `
+    <div class="section">
+      <div class="section-label">ご飯</div>
+      ${row('朝', d.mealM)}
+      ${row('昼', d.mealN)}
+      ${row('夜', d.mealE)}
+    </div>` : ''}
+
+    ${(d.good1||d.good2||d.good3) ? `
+    <div class="section">
+      <div class="section-label">3 Good Things</div>
+      ${d.good1 ? `<div class="good-row"><div class="good-num">①</div><div>${d.good1}</div></div>` : ''}
+      ${d.good2 ? `<div class="good-row"><div class="good-num">②</div><div>${d.good2}</div></div>` : ''}
+      ${d.good3 ? `<div class="good-row"><div class="good-num">③</div><div>${d.good3}</div></div>` : ''}
+    </div>` : ''}
+
+    ${d.summary ? `
+    <div class="section">
+      <div class="section-label">総括</div>
+      <div style="font-size:15px;line-height:1.7;white-space:pre-wrap;">${d.summary}</div>
+    </div>` : ''}
+
+    <button class="delete-btn" onclick="deleteEntry('${key}')">この日記を削除する</button>
+  `;
+}
+
+function goBack() {
+  switchTab('history');
+  renderHistory();
+}
+
+function deleteEntry(key) {
+  if (confirm('削除しますか？この操作は元に戻せません。')) {
+    localStorage.removeItem('diary:' + key);
+    goBack();
+  }
+}
+
+// ---- TOAST ----
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// ---- SERVICE WORKER ----
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
